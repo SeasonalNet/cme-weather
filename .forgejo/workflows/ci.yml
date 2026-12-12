@@ -62,6 +62,24 @@ jobs:
           if [ -f requirements.txt ]; then uv pip install --python .venv-ci/bin/python -r requirements.txt; fi
           if [ -f requirements-dev.txt ]; then uv pip install --python .venv-ci/bin/python -r requirements-dev.txt; fi
           if find . -maxdepth 3 -type d -name tests | grep -q .; then uv pip install --python .venv-ci/bin/python pytest; fi
+          echo '=== Python tool cache state ==='
+          id
+          umask
+
+          printf 'HOME=%s\n' "$HOME"
+          printf 'XDG_CACHE_HOME=%s\n' "${XDG_CACHE_HOME:-<unset>}"
+          printf 'UV_CACHE_DIR=%s\n' "${UV_CACHE_DIR:-<unset>}"
+
+          stat -Lc '%n uid=%u gid=%g mode=%a' \
+              /root \
+              /root/.cache \
+              /root/.cache/pip \
+              /root/.cache/uv \
+              2>&1 || true
+
+          namei -l /root/.cache/uv 2>&1 || true
+          .venv-bootstrap/bin/uv --version
+          .venv-bootstrap/bin/uv cache dir
       - name: Audit Python dependencies
         run: .venv-bootstrap/bin/uv tool run --from pip-audit pip-audit --requirement requirements.txt --requirement requirements-dev.txt
       - name: Compile Python sources
